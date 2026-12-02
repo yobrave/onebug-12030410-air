@@ -9,14 +9,24 @@ def pour():
     return re.sub(r"\s+", " ", water)
 
 
+def audit(text):
+    if not text.strip():
+        raise SystemExit("empty answer")
+    if len(text) > SPAN:
+        raise SystemExit("answer spills past limit")
+    return len(text)
+
+
 def main():
     answer = pour()
-    if not 0 < len(answer) <= SPAN:
-        raise SystemExit("answer spills past limit")
+    size = audit(answer)
     glass = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
     glass.mkdir(parents=True, exist_ok=True)
     (glass / "entry.txt").write_bytes(answer.encode("utf-8") + b"\n")
-    print(json.dumps({"chars": len(answer), "poured": True, "well": "air-r62"}))
+    staged = (glass / "entry.txt").read_bytes()
+    if staged != answer.encode("utf-8") + b"\n":
+        raise SystemExit("round trip mismatch")
+    print(json.dumps({"chars": size, "poured": True, "well": "air-r62"}))
 
 
 if __name__ == "__main__":
